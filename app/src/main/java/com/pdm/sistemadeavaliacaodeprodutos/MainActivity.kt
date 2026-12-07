@@ -1,6 +1,7 @@
 package com.pdm.sistemadeavaliacaodeprodutos
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -11,7 +12,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.lifecycleScope
+import com.pdm.sistemadeavaliacaodeprodutos.data.repository.DecisionRepository
 import com.pdm.sistemadeavaliacaodeprodutos.ui.theme.SistemaDeAvaliaçãoDeProdutosTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -26,6 +30,13 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             }
+        }
+
+        // Chamada temporária para subir as categorias para o Firestore uma vez
+        lifecycleScope.launch {
+            val repo = DecisionRepository(applicationContext)
+            val result = repo.seedCategoriesIfEmpty()
+            Log.d("FIREBASE_SEED", "Resultado do seed: $result")
         }
     }
 }

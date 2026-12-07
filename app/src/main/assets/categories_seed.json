@@ -1,0 +1,188 @@
+{
+  "categories": [
+    {
+      "id": "notebooks_corporativos",
+      "name": "Notebooks Corporativos",
+      "description": "Seleção de notebooks para equipes de desenvolvimento de software.",
+      "criteria": [
+        {
+          "id": "c1",
+          "name": "Desempenho (CPU/RAM)",
+          "type": "BENEFICIO",
+          "unit": "pontos",
+          "description": "Score quantitativo em benchmarks de processamento."
+        },
+        {
+          "id": "c2",
+          "name": "Preço de aquisição",
+          "type": "CUSTO",
+          "unit": "R$",
+          "description": "Valor total de compra (quanto menor, melhor)."
+        },
+        {
+          "id": "c3",
+          "name": "Autonomia de bateria",
+          "type": "BENEFICIO",
+          "unit": "horas",
+          "description": "Tempo estimado de uso contínuo longe da tomada."
+        },
+        {
+          "id": "c4",
+          "name": "Peso / portabilidade",
+          "type": "CUSTO",
+          "unit": "kg",
+          "description": "Massa total do equipamento (quanto menor, melhor)."
+        },
+        {
+          "id": "c5",
+          "name": "Qualidade de construção",
+          "type": "BENEFICIO",
+          "unit": "nota 1-10",
+          "description": "Avaliação qualitativa de chassi, tela e teclado."
+        }
+      ],
+      "pairwiseComparisons": [
+        { "criterionAIndex": 0, "criterionBIndex": 1, "value": 2.0 },
+        { "criterionAIndex": 0, "criterionBIndex": 2, "value": 3.0 },
+        { "criterionAIndex": 0, "criterionBIndex": 3, "value": 5.0 },
+        { "criterionAIndex": 0, "criterionBIndex": 4, "value": 3.0 },
+        { "criterionAIndex": 1, "criterionBIndex": 2, "value": 2.0 },
+        { "criterionAIndex": 1, "criterionBIndex": 3, "value": 4.0 },
+        { "criterionAIndex": 1, "criterionBIndex": 4, "value": 2.0 },
+        { "criterionAIndex": 2, "criterionBIndex": 3, "value": 2.0 },
+        { "criterionAIndex": 2, "criterionBIndex": 4, "value": 1.0 },
+        { "criterionAIndex": 3, "criterionBIndex": 4, "value": 0.5 }
+      ],
+      "products": [
+        {
+          "id": "nb_a",
+          "name": "Notebook A",
+          "model": "Workstation Pro 16",
+          "manufacturer": "Fabricante Fictício",
+          "imageUrl": "",
+          "description": "Foco em altíssimo desempenho de processamento.",
+          "values": { "c1": 9500.0, "c2": 12000.0, "c3": 8.0, "c4": 2.2, "c5": 9.0 }
+        },
+        {
+          "id": "nb_b",
+          "name": "Notebook B",
+          "model": "Ultrabook Air",
+          "manufacturer": "Fabricante Fictício",
+          "imageUrl": "",
+          "description": "Foco em ultraportabilidade e bateria.",
+          "values": { "c1": 6800.0, "c2": 9500.0, "c3": 14.0, "c4": 1.2, "c5": 9.0 }
+        },
+        {
+          "id": "nb_c",
+          "name": "Notebook C",
+          "model": "Office 15",
+          "manufacturer": "Fabricante Fictício",
+          "imageUrl": "",
+          "description": "Opção de custo-benefício intermediário.",
+          "values": { "c1": 7200.0, "c2": 5200.0, "c3": 9.0, "c4": 1.7, "c5": 7.0 }
+        },
+        {
+          "id": "nb_d",
+          "name": "Notebook D",
+          "model": "Rugged 15",
+          "manufacturer": "Fabricante Fictício",
+          "imageUrl": "",
+          "description": "Foco em construção robusta e tela.",
+          "values": { "c1": 8100.0, "c2": 8000.0, "c3": 10.0, "c4": 1.9, "c5": 8.5 }
+        }
+      ]
+    },
+    {
+      "id": "smartphones_premium",
+      "name": "Smartphones Premium",
+      "description": "Comparação de smartphones para consumo.",
+      "criteria": [
+        {
+          "id": "c1",
+          "name": "Desempenho",
+          "type": "BENEFICIO",
+          "unit": "pontos (Geekbench)",
+          "description": "Pontuação de desempenho geral."
+        },
+        {
+          "id": "c2",
+          "name": "Preço de venda",
+          "type": "CUSTO",
+          "unit": "R$",
+          "description": "Preço de varejo do aparelho."
+        },
+        {
+          "id": "c3",
+          "name": "Qualidade de câmeras",
+          "type": "BENEFICIO",
+          "unit": "nota 1-10",
+          "description": "Avaliação fotográfica e de vídeo."
+        },
+        {
+          "id": "c4",
+          "name": "Autonomia de bateria",
+          "type": "BENEFICIO",
+          "unit": "mAh",
+          "description": "Capacidade de bateria."
+        },
+        {
+          "id": "c5",
+          "name": "Armazenamento interno",
+          "type": "BENEFICIO",
+          "unit": "GB",
+          "description": "Capacidade de armazenamento nativo."
+        }
+      ],
+      "pairwiseComparisons": [
+        { "criterionAIndex": 0, "criterionBIndex": 1, "value": 1.0 },
+        { "criterionAIndex": 0, "criterionBIndex": 2, "value": 2.0 },
+        { "criterionAIndex": 0, "criterionBIndex": 3, "value": 2.0 },
+        { "criterionAIndex": 0, "criterionBIndex": 4, "value": 3.0 },
+        { "criterionAIndex": 1, "criterionBIndex": 2, "value": 2.0 },
+        { "criterionAIndex": 1, "criterionBIndex": 3, "value": 2.0 },
+        { "criterionAIndex": 1, "criterionBIndex": 4, "value": 3.0 },
+        { "criterionAIndex": 2, "criterionBIndex": 3, "value": 1.0 },
+        { "criterionAIndex": 2, "criterionBIndex": 4, "value": 2.0 },
+        { "criterionAIndex": 3, "criterionBIndex": 4, "value": 2.0 }
+      ],
+      "products": [
+        {
+          "id": "sp_a",
+          "name": "Smartphone A",
+          "model": "Flagship X",
+          "manufacturer": "Fabricante Fictício",
+          "imageUrl": "",
+          "description": "Topo de linha, foco em desempenho.",
+          "values": { "c1": 7200.0, "c2": 8500.0, "c3": 9.0, "c4": 4500.0, "c5": 512.0 }
+        },
+        {
+          "id": "sp_b",
+          "name": "Smartphone B",
+          "model": "Camera Pro",
+          "manufacturer": "Fabricante Fictício",
+          "imageUrl": "",
+          "description": "Foco em câmera.",
+          "values": { "c1": 6000.0, "c2": 7000.0, "c3": 10.0, "c4": 4800.0, "c5": 256.0 }
+        },
+        {
+          "id": "sp_c",
+          "name": "Smartphone C",
+          "model": "Plus",
+          "manufacturer": "Fabricante Fictício",
+          "imageUrl": "",
+          "description": "Custo-benefício.",
+          "values": { "c1": 4200.0, "c2": 2500.0, "c3": 7.0, "c4": 5000.0, "c5": 128.0 }
+        },
+        {
+          "id": "sp_d",
+          "name": "Smartphone D",
+          "model": "Battery",
+          "manufacturer": "Fabricante Fictício",
+          "imageUrl": "",
+          "description": "Foco em bateria.",
+          "values": { "c1": 3500.0, "c2": 1800.0, "c3": 6.0, "c4": 6500.0, "c5": 128.0 }
+        }
+      ]
+    }
+  ]
+}

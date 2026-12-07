@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "867225444625",
+    "project_id": "avaliacao-ahp-topsis-pdm",
+    "storage_bucket": "avaliacao-ahp-topsis-pdm.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:867225444625:android:7949123aa6ee6632c2ecb0",
+        "android_client_info": {
+          "package_name": "com.pdm.sistemadeavaliacaodeprodutos"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyABkomHDSY5X9LdczyKnwEjiopxJfEJrPQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
