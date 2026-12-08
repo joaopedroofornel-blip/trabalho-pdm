@@ -31,13 +31,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-
-        // Chamada temporária para subir as categorias para o Firestore uma vez
-        lifecycleScope.launch {
-            val repo = DecisionRepository(applicationContext)
-            val result = repo.seedCategoriesIfEmpty()
-            Log.d("FIREBASE_SEED", "Resultado do seed: $result")
-        }
     }
 }
 

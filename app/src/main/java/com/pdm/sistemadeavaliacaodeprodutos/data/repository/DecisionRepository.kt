@@ -33,21 +33,6 @@ class DecisionRepository(
         }
     }
 
-    suspend fun seedCategoriesIfEmpty(categories: List<CategoryData> = loadCategoriesFromAssets()): Result<Unit> {
-        return try {
-            val batch = firestore.batch()
-            val collectionRef = firestore.collection("categories")
-            for (category in categories) {
-                val docId = category.id.ifBlank { collectionRef.document().id }
-                batch.set(collectionRef.document(docId), category.copy(id = docId))
-            }
-            batch.commit().await()
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-
     fun loadCategoriesFromAssets(): List<CategoryData> {
         val jsonText = context.assets.open(seedAssetFileName).bufferedReader().use { it.readText() }
         val root = JSONObject(jsonText)
