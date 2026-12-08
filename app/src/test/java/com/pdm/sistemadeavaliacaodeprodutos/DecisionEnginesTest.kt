@@ -2,6 +2,7 @@ package com.pdm.sistemadeavaliacaodeprodutos
 
 import com.pdm.sistemadeavaliacaodeprodutos.data.model.Criterion
 import com.pdm.sistemadeavaliacaodeprodutos.data.model.CriterionType
+import com.pdm.sistemadeavaliacaodeprodutos.data.model.PairwiseComparison
 import com.pdm.sistemadeavaliacaodeprodutos.data.model.Product
 import com.pdm.sistemadeavaliacaodeprodutos.domain.engine.AhpEngine
 import com.pdm.sistemadeavaliacaodeprodutos.domain.engine.TopsisEngine
@@ -25,7 +26,6 @@ class DecisionEnginesTest {
             Criterion("c5", "Construção", CriterionType.BENEFICIO)
         )
 
-        // Matriz 5x5 consistente (exemplo de Notebooks)
         val matrix = arrayOf(
             doubleArrayOf(1.0, 2.0, 3.0, 5.0, 3.0),
             doubleArrayOf(0.5, 1.0, 2.0, 4.0, 2.0),
@@ -50,6 +50,47 @@ class DecisionEnginesTest {
 
         assertEquals(4, ranking.size)
         assertEquals(1, ranking.first().rankPosition)
+    }
+
+    @Test
+    fun `valida cenario de Smartphones com pares de comparacao e Smartphone C em primeiro`() {
+        val criteria = listOf(
+            Criterion("c1", "Desempenho", CriterionType.BENEFICIO, "pontos"),
+            Criterion("c2", "Preço de venda", CriterionType.CUSTO, "R$"),
+            Criterion("c3", "Qualidade de câmeras", CriterionType.BENEFICIO, "nota"),
+            Criterion("c4", "Autonomia de bateria", CriterionType.BENEFICIO, "mAh"),
+            Criterion("c5", "Armazenamento interno", CriterionType.BENEFICIO, "GB")
+        )
+
+        val comparisons = listOf(
+            PairwiseComparison(0, 1, 1.0),
+            PairwiseComparison(0, 2, 2.0),
+            PairwiseComparison(0, 3, 2.0),
+            PairwiseComparison(0, 4, 3.0),
+            PairwiseComparison(1, 2, 2.0),
+            PairwiseComparison(1, 3, 2.0),
+            PairwiseComparison(1, 4, 3.0),
+            PairwiseComparison(2, 3, 1.0),
+            PairwiseComparison(2, 4, 2.0),
+            PairwiseComparison(3, 4, 2.0)
+        )
+
+        val matrix = ahpEngine.buildMatrixFromComparisons(criteria.size, comparisons)
+        val ahp = ahpEngine.calculateWeightsAndConsistency(matrix)
+
+        assertTrue(ahp.isConsistent)
+        assertEquals(0.0030, ahp.consistencyRatio, 0.001)
+
+        val products = listOf(
+            Product("p1", "Smartphone A", values = mapOf("c1" to 7200.0, "c2" to 8500.0, "c3" to 9.0, "c4" to 4500.0, "c5" to 512.0)),
+            Product("p2", "Smartphone B", values = mapOf("c1" to 6000.0, "c2" to 7000.0, "c3" to 10.0, "c4" to 4800.0, "c5" to 256.0)),
+            Product("p3", "Smartphone C", values = mapOf("c1" to 4200.0, "c2" to 2500.0, "c3" to 7.0, "c4" to 5000.0, "c5" to 128.0)),
+            Product("p4", "Smartphone D", values = mapOf("c1" to 3500.0, "c2" to 1800.0, "c3" to 6.0, "c4" to 6500.0, "c5" to 128.0))
+        )
+
+        val ranking = topsisEngine.rank(products, criteria, ahp.weights)
+        assertEquals("Smartphone C", ranking.first().product.name)
+        assertEquals(0.5934, ranking.first().closenessCoefficient, 0.001)
     }
 
     @Test

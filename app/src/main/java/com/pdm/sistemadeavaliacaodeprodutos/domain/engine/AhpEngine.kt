@@ -21,13 +21,16 @@ class AhpEngine {
         criteriaCount: Int,
         comparisons: List<PairwiseComparison>
     ): Array<DoubleArray> {
+        require(criteriaCount > 0) { "O número de critérios deve ser maior que zero." }
+
         val matrix = Array(criteriaCount) { i ->
             DoubleArray(criteriaCount) { j -> if (i == j) 1.0 else 1.0 }
         }
+
         for (comp in comparisons) {
             val i = comp.criterionAIndex
             val j = comp.criterionBIndex
-            if (i != j && comp.value > 0.0) {
+            if (i in 0 until criteriaCount && j in 0 until criteriaCount && i != j && comp.value > 0.0) {
                 matrix[i][j] = comp.value
                 matrix[j][i] = 1.0 / comp.value
             }
