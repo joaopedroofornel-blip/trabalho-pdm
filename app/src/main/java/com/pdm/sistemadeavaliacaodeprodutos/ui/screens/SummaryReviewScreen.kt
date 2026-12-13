@@ -12,51 +12,49 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pdm.sistemadeavaliacaodeprodutos.data.model.AhpResult
 import com.pdm.sistemadeavaliacaodeprodutos.data.model.CategoryData
-import com.pdm.sistemadeavaliacaodeprodutos.ui.viewmodel.EvaluationUiState
+import com.pdm.sistemadeavaliacaodeprodutos.data.model.Product
+import com.pdm.sistemadeavaliacaodeprodutos.ui.viewmodel.formatNumber
 
 /**
- * Tela product_evaluation: o usuário escolhe quais produtos comparar (mínimo 2) e
- * confere/edita o valor de cada critério. Os campos já vêm preenchidos com os dados da categoria.
+ * Tela summary_review: consolida o que foi configurado (pesos do AHP + matriz de decisão)
+ * e oferece o botão "Processar" que dispara o TOPSIS.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProductEvaluationScreen(
+fun SummaryReviewScreen(
     category: CategoryData,
-    state: EvaluationUiState,
-    onToggleProduct: (String) -> Unit,
-    onValueChange: (productId: String, criterionId: String, text: String) -> Unit,
+    ahp: AhpResult,
+    products: List<Product>,
     onBack: () -> Unit,
-    onContinue: () -> Unit
+    onProcess: () -> Unit
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Avaliação dos Produtos", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
+                title = { Text("Resumo da Avaliação", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
@@ -72,27 +70,14 @@ fun ProductEvaluationScreen(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text(
-                        "${state.selectedIds.size} produto(s) selecionado(s)",
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(8.dp))
                     Button(
-                        onClick = onContinue,
-                        enabled = state.canProceed,
+                        onClick = onProcess,
                         modifier = Modifier.fillMaxWidth().height(50.dp),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Continuar", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    }
-                    if (!state.canProceed) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            "Selecione ao menos 2 produtos e preencha todos os valores com números maiores que 0.",
-                            color = MaterialTheme.colorScheme.error,
-                            fontSize = 12.sp
-                        )
+                        Icon(Icons.Default.PlayArrow, contentDescription = null)
+                        Spacer(Modifier.padding(horizontal = 4.dp))
+                        Text("Processar TOPSIS", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -106,67 +91,83 @@ fun ProductEvaluationScreen(
             item {
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Escolha os produtos e confira os valores",
+                    category.name,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    "Marque os produtos que quer comparar. Os valores podem ser ajustados antes de processar.",
+                    "Confira a configuração antes de processar.",
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(Modifier.height(4.dp))
             }
 
-            items(category.products) { product ->
-                val selected = product.id in state.selectedIds
-                Card(
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(
-                        if (selected) 2.dp else 1.dp,
-                        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = selected, onCheckedChange = { onToggleProduct(product.id) })
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(product.name, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                                Text(
-                                    product.model,
-                                    fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+            item {
+                SummaryCard(title = "Pesos dos critérios (AHP)") {
+                    category.criteria.forEachIndexed { i, criterion ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(criterion.name, fontSize = 14.sp)
+                            Text("%.1f%%".format(ahp.weights[i] * 100), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         }
-                        if (selected) {
-                            Spacer(Modifier.height(8.dp))
-                            category.criteria.forEach { criterion ->
-                                val valid = state.isFieldValid(product.id, criterion.id)
-                                val label = if (criterion.unit.isBlank()) criterion.name
-                                else "${criterion.name} (${criterion.unit})"
-                                OutlinedTextField(
-                                    value = state.inputs[product.id]?.get(criterion.id).orEmpty(),
-                                    onValueChange = { onValueChange(product.id, criterion.id, it) },
-                                    label = { Text(label) },
-                                    singleLine = true,
-                                    isError = !valid,
-                                    supportingText = if (!valid) {
-                                        { Text("Informe um número maior que 0") }
-                                    } else null,
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                                )
-                            }
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                    Text(
+                        "RC = ${"%.4f".format(ahp.consistencyRatio)} (consistente)",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            item {
+                Text(
+                    "Matriz de decisão (${products.size} produtos)",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
+
+            items(products) { product ->
+                SummaryCard(title = product.name) {
+                    category.criteria.forEach { criterion ->
+                        val value = formatNumber(product.values[criterion.id] ?: 0.0)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(criterion.name, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                if (criterion.unit.isBlank()) value else "$value ${criterion.unit}",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                     }
                 }
             }
 
             item { Spacer(Modifier.height(16.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun SummaryCard(title: String, content: @Composable () -> Unit) {
+    Card(
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Spacer(Modifier.height(8.dp))
+            content()
         }
     }
 }
