@@ -16,7 +16,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             SistemaDeAvaliacaoDeProdutosTheme {
                 val viewModel: DecisionViewModel = viewModel()
-                AppNavigation(categories = viewModel.categories)
+                AppNavigation(viewModel = viewModel)
             }
         }
     }
