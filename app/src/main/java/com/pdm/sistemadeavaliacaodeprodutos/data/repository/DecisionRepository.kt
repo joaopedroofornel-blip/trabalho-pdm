@@ -166,47 +166,4 @@ class DecisionRepository(
             )
         }
     }
-
-    suspend fun syncCategoriesToFirestore(categories: List<CategoryData>) {
-        categories.forEach { category ->
-            val docId = category.id.ifBlank { category.name.lowercase().replace(" ", "_") }
-            val payload = mapOf(
-                "id" to docId,
-                "name" to category.name,
-                "description" to category.description,
-                "criteria" to category.criteria.map { criterion ->
-                    mapOf(
-                        "id" to criterion.id,
-                        "name" to criterion.name,
-                        "type" to criterion.type.name,
-                        "unit" to criterion.unit,
-                        "description" to criterion.description
-                    )
-                },
-                "pairwiseComparisons" to category.pairwiseComparisons.map { comp ->
-                    mapOf(
-                        "criterionAIndex" to comp.criterionAIndex,
-                        "criterionBIndex" to comp.criterionBIndex,
-                        "value" to comp.value
-                    )
-                },
-                "products" to category.products.map { product ->
-                    mapOf(
-                        "id" to product.id,
-                        "name" to product.name,
-                        "model" to product.model,
-                        "manufacturer" to product.manufacturer,
-                        "imageUrl" to product.imageUrl,
-                        "description" to product.description,
-                        "values" to product.values
-                    )
-                }
-            )
-
-            firestore.collection("categories")
-                .document(docId)
-                .set(payload)
-                .await()
-        }
-    }
 }

@@ -237,21 +237,4 @@ class DecisionViewModel(application: Application) : AndroidViewModel(application
         val matrix = ahpEngine.buildMatrixFromComparisons(n, comparisons)
         return ahpEngine.calculateWeightsAndConsistency(matrix)
     }
-
-    fun uploadCategoriesOnce(categories: List<CategoryData>, onComplete: (Result<Unit>) -> Unit = {}) {
-        viewModelScope.launch {
-            _isProcessing.value = true
-            _errorMessage.value = null
-            try {
-                repository.syncCategoriesToFirestore(categories)
-                onComplete(Result.success(Unit))
-            } catch (e: Exception) {
-                val msg = e.message ?: "Erro ao enviar categorias para o Firestore."
-                _errorMessage.value = msg
-                onComplete(Result.failure(e))
-            } finally {
-                _isProcessing.value = false
-            }
-        }
-    }
 }

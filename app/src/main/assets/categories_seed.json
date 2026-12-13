@@ -99,7 +99,7 @@
           "name": "Notebook A",
           "model": "Workstation Pro 16",
           "manufacturer": "Fabricante Fictício",
-          "imageUrl": "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=800&q=80",
+          "imageUrl": "https://images.unsplash.com/photo-1525547719571-a2d4ac8945e2?auto=format&fit=crop&w=800&q=80",
           "description": "Foco em alto desempenho para compilação, containers e tarefas pesadas.",
           "values": {
             "c1": 28000,
@@ -114,7 +114,7 @@
           "name": "Notebook B",
           "model": "Ultrabook Air 14",
           "manufacturer": "Fabricante Fictício",
-          "imageUrl": "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=800&q=80",
+          "imageUrl": "https://images.unsplash.com/photo-1525547719571-a2d4ac8945e2?auto=format&fit=crop&w=800&q=80",
           "description": "Leveza e autonomia para mobilidade constante.",
           "values": {
             "c1": 16500,
@@ -144,7 +144,7 @@
           "name": "Notebook D",
           "model": "Rugged 14",
           "manufacturer": "Fabricante Fictício",
-          "imageUrl": "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=800&q=80",
+          "imageUrl": "https://images.unsplash.com/photo-1525547719571-a2d4ac8945e2?auto=format&fit=crop&w=800&q=80",
           "description": "Construção reforçada para ambientes exigentes.",
           "values": {
             "c1": 18000,

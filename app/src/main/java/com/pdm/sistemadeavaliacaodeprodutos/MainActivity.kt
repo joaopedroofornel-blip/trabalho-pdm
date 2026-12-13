@@ -26,34 +26,6 @@ class MainActivity : ComponentActivity() {
                 val viewModel: DecisionViewModel = viewModel()
                 val uiState by viewModel.uiState.collectAsState()
                 var hasSyncedImages by rememberSaveable { mutableStateOf(false) }
-
-                LaunchedEffect(uiState, hasSyncedImages) {
-                    val current = uiState
-                    if (!hasSyncedImages && current is UiState.Success) {
-                        hasSyncedImages = true
-                        val updatedCategories = current.categories.map { category ->
-                            category.copy(
-                                products = category.products.map { product ->
-                                    product.copy(
-                                        imageUrl = product.imageUrl.ifBlank {
-                                            "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=800&q=80"
-                                        }
-                                    )
-                                }
-                            )
-                        }
-                        viewModel.uploadCategoriesOnce(updatedCategories) { result ->
-                            result.onSuccess {
-                                Log.d("FirestoreSync", "Categorias atualizadas com sucesso.")
-                                viewModel.loadCategories()
-                            }.onFailure { err ->
-                                Log.e("FirestoreSync", "Falha ao atualizar Firestore", err)
-                            }
-                        }
-                    }
-                }
-
-                AppNavigation(viewModel = viewModel)
             }
         }
     }
