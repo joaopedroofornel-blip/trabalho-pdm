@@ -147,27 +147,34 @@ fun AppNavigation(viewModel: DecisionViewModel) {
             }
         }
 
-        // PLACEHOLDER: o colega da tela de resultados substitui este bloco por TopsisRankingScreen.
         composable("topsis_ranking") {
             val results by viewModel.results.collectAsState()
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text("Ranking (provisório)", style = MaterialTheme.typography.titleLarge)
-                results.forEach { r ->
-                    Text(
-                        "${r.rankPosition}º ${r.product.name}  CC=${"%.4f".format(r.closenessCoefficient)}  " +
-                                "d+=${"%.4f".format(r.distanceToIdeal)}  d-=${"%.4f".format(r.distanceToAntiIdeal)}",
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
+            val evaluation by viewModel.evaluationState.collectAsState()
+
+            RankingScreen(
+                results = results,
+                onOpenProductDetail = { productId ->
+                    val chosenResult = results.firstOrNull { it.product.id == productId }
+                    if (chosenResult != null) {
+                        if (selectedCategory == null) {
+                            selectedCategory = evaluation.category
+                        }
+                        selectedProduct = chosenResult.product
+                        navController.navigate("product_detail")
+                    }
+                },
+                onNewEvaluation = {
+                    viewModel.resetEvaluation()
+                    selectedProduct = null
+                    navController.navigate("category_list") {
+                        popUpTo("category_list") { inclusive = false }
+                    }
                 }
-            }
+            )
         }
     }
 }
+
 
 @Composable
 private fun LoadingContent() {

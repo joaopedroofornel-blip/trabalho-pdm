@@ -180,6 +180,12 @@ class DecisionViewModel(application: Application) : AndroidViewModel(application
         _results.value = topsisEngine.rank(products, category.criteria, ahp.weights, ahpScores)
     }
 
+    fun resetEvaluation() {
+        _ahpState.value = AhpUiState()
+        _evaluationState.value = EvaluationUiState()
+        _results.value = emptyList()
+    }
+
     private fun calculate(n: Int, positions: Map<Pair<Int, Int>, Int>): AhpResult {
         val comparisons = positions.map { (pair, pos) ->
             PairwiseComparison(pair.first, pair.second, AhpScale.positionToValue(pos))

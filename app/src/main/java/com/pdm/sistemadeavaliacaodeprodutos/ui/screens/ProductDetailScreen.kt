@@ -28,12 +28,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.pdm.sistemadeavaliacaodeprodutos.data.model.Criterion
 import com.pdm.sistemadeavaliacaodeprodutos.data.model.Product
 
@@ -44,6 +50,8 @@ fun ProductDetailScreen(
     criteria: List<Criterion>,
     onBack: () -> Unit
 ) {
+    var imageLoadFailed by remember(product.imageUrl) { mutableStateOf(false) }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -84,12 +92,22 @@ fun ProductDetailScreen(
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = product.name.take(3).uppercase(),
-                    fontSize = 40.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                if (product.imageUrl.isNotBlank() && !imageLoadFailed) {
+                    AsyncImage(
+                        model = product.imageUrl,
+                        contentDescription = "Imagem de ${product.name}",
+                        contentScale = ContentScale.Crop,
+                        onError = { imageLoadFailed = true },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Text(
+                        text = product.name.take(3).uppercase(),
+                        fontSize = 40.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
