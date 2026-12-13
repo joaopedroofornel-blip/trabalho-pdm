@@ -47,10 +47,6 @@ import kotlin.math.roundToInt
 
 private val ConsistentGreen = Color(0xFF2E7D32)
 
-/**
- * Tela ahp_matrix: 10 sliders de comparação par a par (escala de Saaty), RC em tempo real
- * e bloqueio do botão "Continuar" quando RC > 0,10. Tela sem estado próprio (state hoisting).
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AhpMatrixScreen(
@@ -92,9 +88,10 @@ fun AhpMatrixScreen(
                     if (!state.canProceed) {
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            "Revise as comparações: a Razão de Consistência (RC) precisa ser ≤ 0,10 para continuar.",
+                            "Avanço bloqueado: ajuste os sliders para que RC ≤ 0,10.",
                             color = MaterialTheme.colorScheme.error,
-                            fontSize = 12.sp
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
@@ -193,31 +190,56 @@ private fun PairCard(left: String, right: String, position: Int, onChange: (Int)
     }
 }
 
-/** Alerta visual de consistência (RF06 e RF07): verde se RC <= 0,10, vermelho caso contrário. */
 @Composable
 private fun ConsistencyBanner(result: AhpResult) {
     val ok = result.isConsistent
     val color = if (ok) ConsistentGreen else MaterialTheme.colorScheme.error
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            imageVector = if (ok) Icons.Default.CheckCircle else Icons.Default.Warning,
-            contentDescription = null,
-            tint = color
-        )
-        Spacer(Modifier.width(10.dp))
-        Column {
-            Text(
-                text = if (ok) "Consistente" else "Inconsistente",
-                color = color,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp
+    val containerColor = if (ok) {
+        ConsistentGreen.copy(alpha = 0.08f)
+    } else {
+        MaterialTheme.colorScheme.errorContainer
+    }
+    val borderColor = if (ok) ConsistentGreen.copy(alpha = 0.35f) else MaterialTheme.colorScheme.error
+
+    Card(
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = BorderStroke(1.dp, borderColor),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(12.dp)
+        ) {
+            Icon(
+                imageVector = if (ok) Icons.Default.CheckCircle else Icons.Default.Warning,
+                contentDescription = null,
+                tint = color
             )
-            Text(
-                text = "RC = ${"%.4f".format(result.consistencyRatio)}  •  IC = ${"%.4f".format(result.consistencyIndex)}" +
-                        "  •  λmax = ${"%.4f".format(result.lambdaMax)}",
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (ok) "Matriz consistente (RC ≤ 0,10)" else "Alerta: Matriz inconsistente (RC > 0,10)",
+                    color = if (ok) color else MaterialTheme.colorScheme.onErrorContainer,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                )
+                Text(
+                    text = "RC = ${"%.4f".format(result.consistencyRatio)} • IC = ${"%.4f".format(result.consistencyIndex)}" +
+                            " • λmax = ${"%.4f".format(result.lambdaMax)}",
+                    fontSize = 12.sp,
+                    color = if (ok) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onErrorContainer
+                )
+                if (!ok) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = "Revise as comparações par a par para reduzir a inconsistência abaixo de 0,10.",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
+            }
         }
     }
 }

@@ -33,6 +33,7 @@ import com.pdm.sistemadeavaliacaodeprodutos.ui.screens.SplashScreen
 import com.pdm.sistemadeavaliacaodeprodutos.ui.screens.SummaryReviewScreen
 import com.pdm.sistemadeavaliacaodeprodutos.ui.viewmodel.DecisionViewModel
 import com.pdm.sistemadeavaliacaodeprodutos.ui.viewmodel.UiState
+import com.pdm.sistemadeavaliacaodeprodutos.ui.screens.RankingScreen
 
 @Composable
 fun AppNavigation(viewModel: DecisionViewModel) {

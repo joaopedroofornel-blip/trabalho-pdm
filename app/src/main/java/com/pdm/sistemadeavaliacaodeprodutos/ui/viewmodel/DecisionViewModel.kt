@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** Estado do carregamento das categorias (Idle, Loading, Success, Error), como no relatório da Fase 1. */
+/** Estado do carregamento das categorias (Idle, Loading, Success, Error). */
 sealed interface UiState {
     data object Idle : UiState
     data object Loading : UiState
@@ -42,7 +42,8 @@ data class AhpUiState(
 
 /**
  * Estado da tela de avaliação dos produtos.
- * selectedIds: produtos escolhidos para comparar (RF02) | inputs: texto digitado, por produto e critério.
+ * selectedIds: produtos escolhidos para comparar (mínimo 2).
+ * inputs: texto digitado, por produto e critério.
  */
 data class EvaluationUiState(
     val category: CategoryData? = null,
@@ -92,26 +93,46 @@ class DecisionViewModel(application: Application) : AndroidViewModel(application
     /** Ranking final (ordenado por CC_i decrescente). Vazio até o usuário tocar em "Processar". */
     val results: StateFlow<List<DecisionResult>> = _results.asStateFlow()
 
+    private val _isProcessing = MutableStateFlow(false)
+    val isProcessing: StateFlow<Boolean> = _isProcessing.asStateFlow()
+
+    private val _errorMessage = MutableStateFlow<String?>(null)
+    val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+
     init {
         loadCategories()
     }
 
+    fun clearError() {
+        _errorMessage.value = null
+    }
+
     fun loadCategories() {
         _uiState.value = UiState.Loading
+        _errorMessage.value = null
         viewModelScope.launch {
             repository.getCategories().fold(
                 onSuccess = { list ->
-                    _uiState.value =
-                        if (list.isEmpty()) UiState.Error("Nenhuma categoria encontrada.")
-                        else UiState.Success(list)
+                    if (list.isEmpty()) {
+                        val msg = "Nenhuma categoria encontrada."
+                        _uiState.value = UiState.Error(msg)
+                        _errorMessage.value = msg
+                    } else {
+                        _uiState.value = UiState.Success(list)
+                    }
                 },
-                onFailure = { _uiState.value = UiState.Error(it.message ?: "Erro ao carregar os dados.") }
+                onFailure = { throwable ->
+                    val msg = throwable.message ?: "Erro ao carregar os dados."
+                    _uiState.value = UiState.Error(msg)
+                    _errorMessage.value = msg
+                }
             )
         }
     }
 
     /** Chamado ao tocar em "Iniciar Avaliação": zera o fluxo e preenche tudo com os valores padrão da categoria. */
     fun startEvaluation(category: CategoryData) {
+        _errorMessage.value = null
         val n = category.criteria.size
         val pairs = buildList {
             for (i in 0 until n) for (j in i + 1 until n) add(i to j)
@@ -168,22 +189,45 @@ class DecisionViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** Botão "Processar": roda AHP (ranking por soma ponderada) + TOPSIS e guarda o ranking em [results]. */
-    fun process() {
-        val ahp = _ahpState.value.result ?: return
-        val evaluation = _evaluationState.value
-        val category = evaluation.category ?: return
-        if (!ahp.isConsistent || !evaluation.canProceed) return
-
-        val products = evaluation.selectedProducts
-        val ahpScores = ahpEngine.calculateWeightedScores(products, category.criteria, ahp.weights)
-        _results.value = topsisEngine.rank(products, category.criteria, ahp.weights, ahpScores)
-    }
-
+    /** Limpa os estados da avaliação atual para iniciar uma nova do zero. */
     fun resetEvaluation() {
         _ahpState.value = AhpUiState()
         _evaluationState.value = EvaluationUiState()
         _results.value = emptyList()
+        _isProcessing.value = false
+        _errorMessage.value = null
+    }
+
+    /** Botão "Processar": roda AHP + TOPSIS e guarda o ranking em [results]. */
+    fun process() {
+        val ahp = _ahpState.value.result
+        val evaluation = _evaluationState.value
+        val category = evaluation.category
+
+        if (category == null || ahp == null) {
+            _errorMessage.value = "Dados da avaliação incompletos. Reinicie a avaliação."
+            return
+        }
+        if (!ahp.isConsistent) {
+            _errorMessage.value = "Razão de Consistência (RC) acima de 0,10. Revise as comparações AHP."
+            return
+        }
+        if (!evaluation.canProceed) {
+            _errorMessage.value = "Selecione ao menos 2 produtos e preencha todos os valores maiores que 0."
+            return
+        }
+
+        _isProcessing.value = true
+        _errorMessage.value = null
+        try {
+            val products = evaluation.selectedProducts
+            val ahpScores = ahpEngine.calculateWeightedScores(products, category.criteria, ahp.weights)
+            _results.value = topsisEngine.rank(products, category.criteria, ahp.weights, ahpScores)
+        } catch (e: Exception) {
+            _errorMessage.value = e.message ?: "Erro ao processar o ranking AHP-TOPSIS."
+        } finally {
+            _isProcessing.value = false
+        }
     }
 
     private fun calculate(n: Int, positions: Map<Pair<Int, Int>, Int>): AhpResult {
@@ -192,5 +236,22 @@ class DecisionViewModel(application: Application) : AndroidViewModel(application
         }
         val matrix = ahpEngine.buildMatrixFromComparisons(n, comparisons)
         return ahpEngine.calculateWeightsAndConsistency(matrix)
+    }
+
+    fun uploadCategoriesOnce(categories: List<CategoryData>, onComplete: (Result<Unit>) -> Unit = {}) {
+        viewModelScope.launch {
+            _isProcessing.value = true
+            _errorMessage.value = null
+            try {
+                repository.syncCategoriesToFirestore(categories)
+                onComplete(Result.success(Unit))
+            } catch (e: Exception) {
+                val msg = e.message ?: "Erro ao enviar categorias para o Firestore."
+                _errorMessage.value = msg
+                onComplete(Result.failure(e))
+            } finally {
+                _isProcessing.value = false
+            }
+        }
     }
 }
