@@ -28,7 +28,9 @@ import com.pdm.sistemadeavaliacaodeprodutos.ui.screens.AhpMatrixScreen
 import com.pdm.sistemadeavaliacaodeprodutos.ui.screens.CategoryDetailScreen
 import com.pdm.sistemadeavaliacaodeprodutos.ui.screens.CategoryListScreen
 import com.pdm.sistemadeavaliacaodeprodutos.ui.screens.ProductDetailScreen
+import com.pdm.sistemadeavaliacaodeprodutos.ui.screens.ProductEvaluationScreen
 import com.pdm.sistemadeavaliacaodeprodutos.ui.screens.SplashScreen
+import com.pdm.sistemadeavaliacaodeprodutos.ui.screens.SummaryReviewScreen
 import com.pdm.sistemadeavaliacaodeprodutos.ui.viewmodel.DecisionViewModel
 import com.pdm.sistemadeavaliacaodeprodutos.ui.viewmodel.UiState
 
@@ -62,6 +64,7 @@ fun AppNavigation(viewModel: DecisionViewModel) {
                         navController.navigate("category_detail")
                     }
                 )
+
                 is UiState.Error -> ErrorContent(state.message, onRetry = viewModel::loadCategories)
                 else -> LoadingContent()
             }
@@ -110,10 +113,57 @@ fun AppNavigation(viewModel: DecisionViewModel) {
             }
         }
 
-        // PLACEHOLDER: o colega da tela de avaliação dos produtos substitui este bloco.
         composable("product_evaluation") {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Avaliação dos produtos: em construção")
+            val evaluation by viewModel.evaluationState.collectAsState()
+            val category = evaluation.category
+            if (category != null) {
+                ProductEvaluationScreen(
+                    category = category,
+                    state = evaluation,
+                    onToggleProduct = viewModel::toggleProduct,
+                    onValueChange = viewModel::onValueChange,
+                    onBack = { navController.popBackStack() },
+                    onContinue = { navController.navigate("summary_review") }
+                )
+            }
+        }
+
+        composable("summary_review") {
+            val evaluation by viewModel.evaluationState.collectAsState()
+            val ahpState by viewModel.ahpState.collectAsState()
+            val category = evaluation.category
+            val ahp = ahpState.result
+            if (category != null && ahp != null) {
+                SummaryReviewScreen(
+                    category = category,
+                    ahp = ahp,
+                    products = evaluation.selectedProducts,
+                    onBack = { navController.popBackStack() },
+                    onProcess = {
+                        viewModel.process()
+                        navController.navigate("topsis_ranking")
+                    }
+                )
+            }
+        }
+
+        // PLACEHOLDER: o colega da tela de resultados substitui este bloco por TopsisRankingScreen.
+        composable("topsis_ranking") {
+            val results by viewModel.results.collectAsState()
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text("Ranking (provisório)", style = MaterialTheme.typography.titleLarge)
+                results.forEach { r ->
+                    Text(
+                        "${r.rankPosition}º ${r.product.name}  CC=${"%.4f".format(r.closenessCoefficient)}  " +
+                                "d+=${"%.4f".format(r.distanceToIdeal)}  d-=${"%.4f".format(r.distanceToAntiIdeal)}",
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
             }
         }
     }
@@ -129,11 +179,16 @@ private fun LoadingContent() {
 @Composable
 private fun ErrorContent(message: String, onRetry: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(message, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-        Button(onClick = onRetry, modifier = Modifier.padding(top = 16.dp)) { Text("Tentar novamente") }
+        Button(
+            onClick = onRetry,
+            modifier = Modifier.padding(top = 16.dp)
+        ) { Text("Tentar novamente") }
     }
 }

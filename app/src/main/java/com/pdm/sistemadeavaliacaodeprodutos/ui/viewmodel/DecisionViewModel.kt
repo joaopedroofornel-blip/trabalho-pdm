@@ -5,9 +5,13 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.pdm.sistemadeavaliacaodeprodutos.data.model.AhpResult
 import com.pdm.sistemadeavaliacaodeprodutos.data.model.CategoryData
+import com.pdm.sistemadeavaliacaodeprodutos.data.model.DecisionResult
 import com.pdm.sistemadeavaliacaodeprodutos.data.model.PairwiseComparison
+import com.pdm.sistemadeavaliacaodeprodutos.data.model.Product
 import com.pdm.sistemadeavaliacaodeprodutos.data.repository.DecisionRepository
 import com.pdm.sistemadeavaliacaodeprodutos.domain.engine.AhpEngine
+import com.pdm.sistemadeavaliacaodeprodutos.domain.engine.AhpScale
+import com.pdm.sistemadeavaliacaodeprodutos.domain.engine.TopsisEngine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,16 +40,57 @@ data class AhpUiState(
     val canProceed: Boolean get() = result?.isConsistent == true
 }
 
+/**
+ * Estado da tela de avaliação dos produtos.
+ * selectedIds: produtos escolhidos para comparar (RF02) | inputs: texto digitado, por produto e critério.
+ */
+data class EvaluationUiState(
+    val category: CategoryData? = null,
+    val selectedIds: Set<String> = emptySet(),
+    val inputs: Map<String, Map<String, String>> = emptyMap()
+) {
+    fun parsed(productId: String, criterionId: String): Double? =
+        parseDecimal(inputs[productId]?.get(criterionId).orEmpty())
+
+    fun isFieldValid(productId: String, criterionId: String): Boolean =
+        (parsed(productId, criterionId) ?: -1.0) > 0.0
+
+    /** Produtos escolhidos, já com os valores digitados pelo usuário. */
+    val selectedProducts: List<Product>
+        get() {
+            val cat = category ?: return emptyList()
+            return cat.products.filter { it.id in selectedIds }.map { p ->
+                p.copy(values = cat.criteria.associate { c -> c.id to (parsed(p.id, c.id) ?: 0.0) })
+            }
+        }
+
+    /** Pelo menos 2 produtos e todos os campos dos escolhidos preenchidos com números > 0. */
+    val canProceed: Boolean
+        get() {
+            val cat = category ?: return false
+            val chosen = cat.products.filter { it.id in selectedIds }
+            return chosen.size >= 2 && chosen.all { p -> cat.criteria.all { c -> isFieldValid(p.id, c.id) } }
+        }
+}
+
 class DecisionViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = DecisionRepository(application)
     private val ahpEngine = AhpEngine()
+    private val topsisEngine = TopsisEngine()
 
     private val _uiState = MutableStateFlow<UiState>(UiState.Idle)
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
     private val _ahpState = MutableStateFlow(AhpUiState())
     val ahpState: StateFlow<AhpUiState> = _ahpState.asStateFlow()
+
+    private val _evaluationState = MutableStateFlow(EvaluationUiState())
+    val evaluationState: StateFlow<EvaluationUiState> = _evaluationState.asStateFlow()
+
+    private val _results = MutableStateFlow<List<DecisionResult>>(emptyList())
+    /** Ranking final (ordenado por CC_i decrescente). Vazio até o usuário tocar em "Processar". */
+    val results: StateFlow<List<DecisionResult>> = _results.asStateFlow()
 
     init {
         loadCategories()
@@ -65,7 +110,7 @@ class DecisionViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** Chamado ao tocar em "Iniciar Avaliação": sliders começam nos valores padrão da categoria. */
+    /** Chamado ao tocar em "Iniciar Avaliação": zera o fluxo e preenche tudo com os valores padrão da categoria. */
     fun startEvaluation(category: CategoryData) {
         val n = category.criteria.size
         val pairs = buildList {
@@ -76,8 +121,8 @@ class DecisionViewModel(application: Application) : AndroidViewModel(application
             val a = c.criterionAIndex
             val b = c.criterionBIndex
             if (a == b || a !in 0 until n || b !in 0 until n) return@forEach
-            if (a < b) defaults[a to b] = `AhpScale.kt`.valueToPosition(c.value)
-            else defaults[b to a] = `AhpScale.kt`.valueToPosition(1.0 / c.value)
+            if (a < b) defaults[a to b] = AhpScale.valueToPosition(c.value)
+            else defaults[b to a] = AhpScale.valueToPosition(1.0 / c.value)
         }
         val positions = pairs.associateWith { defaults[it] ?: 0 }
         _ahpState.value = AhpUiState(
@@ -86,22 +131,58 @@ class DecisionViewModel(application: Application) : AndroidViewModel(application
             positions = positions,
             result = calculate(n, positions)
         )
+
+        _evaluationState.value = EvaluationUiState(
+            category = category,
+            selectedIds = category.products.map { it.id }.toSet(),
+            inputs = category.products.associate { p ->
+                p.id to category.criteria.associate { c -> c.id to formatNumber(p.values[c.id] ?: 0.0) }
+            }
+        )
+        _results.value = emptyList()
     }
 
     /** Chamado a cada movimento de slider: atualiza a posição e recalcula pesos e RC na hora. */
     fun onPositionChange(pair: Pair<Int, Int>, position: Int) {
         val current = _ahpState.value
         val category = current.category ?: return
-        val positions = current.positions + (pair to position.coerceIn(`AhpScale.kt`.MIN_POSITION, `AhpScale.kt`.MAX_POSITION))
+        val positions = current.positions + (pair to position.coerceIn(AhpScale.MIN_POSITION, AhpScale.MAX_POSITION))
         _ahpState.value = current.copy(
             positions = positions,
             result = calculate(category.criteria.size, positions)
         )
     }
 
+    /** Marca ou desmarca um produto para a comparação. */
+    fun toggleProduct(productId: String) {
+        _evaluationState.value = _evaluationState.value.let { s ->
+            s.copy(selectedIds = if (productId in s.selectedIds) s.selectedIds - productId else s.selectedIds + productId)
+        }
+    }
+
+    /** Atualiza o texto digitado de um critério de um produto. */
+    fun onValueChange(productId: String, criterionId: String, text: String) {
+        _evaluationState.value = _evaluationState.value.let { s ->
+            val productInputs = (s.inputs[productId] ?: emptyMap()) + (criterionId to text)
+            s.copy(inputs = s.inputs + (productId to productInputs))
+        }
+    }
+
+    /** Botão "Processar": roda AHP (ranking por soma ponderada) + TOPSIS e guarda o ranking em [results]. */
+    fun process() {
+        val ahp = _ahpState.value.result ?: return
+        val evaluation = _evaluationState.value
+        val category = evaluation.category ?: return
+        if (!ahp.isConsistent || !evaluation.canProceed) return
+
+        val products = evaluation.selectedProducts
+        val ahpScores = ahpEngine.calculateWeightedScores(products, category.criteria, ahp.weights)
+        _results.value = topsisEngine.rank(products, category.criteria, ahp.weights, ahpScores)
+    }
+
     private fun calculate(n: Int, positions: Map<Pair<Int, Int>, Int>): AhpResult {
         val comparisons = positions.map { (pair, pos) ->
-            PairwiseComparison(pair.first, pair.second, `AhpScale.kt`.positionToValue(pos))
+            PairwiseComparison(pair.first, pair.second, AhpScale.positionToValue(pos))
         }
         val matrix = ahpEngine.buildMatrixFromComparisons(n, comparisons)
         return ahpEngine.calculateWeightsAndConsistency(matrix)
