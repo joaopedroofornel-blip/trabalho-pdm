@@ -1,13 +1,16 @@
-package com.pdm.sistemadeavaliacaodeprodutos.domain.engine
+package com.pdm.sistemadeavaliacaodeprodutos
 
 import com.pdm.sistemadeavaliacaodeprodutos.data.model.Criterion
 import com.pdm.sistemadeavaliacaodeprodutos.data.model.CriterionType
 import com.pdm.sistemadeavaliacaodeprodutos.data.model.Product
+import com.pdm.sistemadeavaliacaodeprodutos.domain.engine.TopsisEngine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TopsisEngineTest {
+
+    private val topsisEngine = TopsisEngine()
 
     @Test
     fun `deve ordenar produtos respeitando criterios de beneficio e custo e CC_i entre 0 e 1`() {
@@ -36,8 +39,7 @@ class TopsisEngineTest {
             values = mapOf("c1" to 40.0, "c2" to 9000.0)
         )
 
-        // Substitua TopsisEngine.rank(...) pelo método real do seu motor TOPSIS
-        val ranking = TopsisEngine.rank(
+        val ranking = topsisEngine.rank(
             products = listOf(worst, best),
             criteria = criteria,
             weights = weights
@@ -47,8 +49,8 @@ class TopsisEngineTest {
         assertEquals("p_best", ranking.first().product.id)
         ranking.forEach { item ->
             assertTrue(item.closenessCoefficient in 0.0..1.0)
-            assertTrue(item.distancePositive >= 0.0)
-            assertTrue(item.distanceNegative >= 0.0)
+            assertTrue(item.distanceToIdeal >= 0.0)
+            assertTrue(item.distanceToAntiIdeal >= 0.0)
         }
     }
 }
