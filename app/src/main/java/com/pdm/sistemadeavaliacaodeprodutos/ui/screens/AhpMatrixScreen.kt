@@ -175,9 +175,15 @@ private fun PairCard(left: String, right: String, position: Int, onChange: (Int)
                 steps = AhpScale.MAX_POSITION - AhpScale.MIN_POSITION - 1
             )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("9", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("1", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("9", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("9", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("7", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("5", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("3", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("1", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("3", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("5", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("7", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("9", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.height(4.dp))
             Text(
